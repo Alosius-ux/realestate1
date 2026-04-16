@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAVEN — Premium Real Estate</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --cream: #f5f0e8;
+  --dark: #1a1a2e;
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --muted: #6b6b7b;
+  --white: #ffffff;
+  --card-bg: #ffffff;
+  --border: #e8e0d0;
+  --success: #2d7a4f;
+  --danger: #c0392b;
+  --sidebar-w: 260px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--dark);overflow-x:hidden}
+h1,h2,h3,h4{font-family:'Playfair Display',serif}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;background:var(--dark);display:flex;align-items:center;justify-content:center;z-index:9999;transition:opacity .6s}
+#loader.hide{opacity:0;pointer-events:none}
+.loader-logo{color:var(--gold);font-family:'Playfair Display',serif;font-size:3rem;letter-spacing:.3em;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;width:100%;z-index:1000;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:70px;background:rgba(26,26,46,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(201,168,76,.2)}
+.nav-logo{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--gold);letter-spacing:.15em;cursor:pointer}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{color:rgba(255,255,255,.8);text-decoration:none;font-size:.9rem;letter-spacing:.05em;transition:color .2s}
+.nav-links a:hover{color:var(--gold)}
+.nav-actions{display:flex;gap:.8rem;align-items:center}
+.btn{padding:.55rem 1.3rem;border-radius:4px;font-family:'DM Sans',sans-serif;font-size:.88rem;cursor:pointer;border:none;transition:all .2s;letter-spacing:.03em}
+.btn-outline{background:transparent;border:1px solid var(--gold);color:var(--gold)}
+.btn-outline:hover{background:var(--gold);color:var(--dark)}
+.btn-gold{background:var(--gold);color:var(--dark);font-weight:500}
+.btn-gold:hover{background:var(--gold-light)}
+.btn-dark{background:var(--dark);color:var(--white)}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.hamburger span{width:24px;height:2px;background:var(--gold);border-radius:2px;transition:.3s}
+.mobile-menu{display:none;position:fixed;top:70px;left:0;right:0;background:var(--dark);padding:1.5rem 2rem;flex-direction:column;gap:1rem;z-index:999;border-bottom:1px solid rgba(201,168,76,.2)}
+.mobile-menu a{color:rgba(255,255,255,.85);text-decoration:none;font-size:1rem;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.mobile-menu.open{display:flex}
+
+/* ── HERO ── */
+#hero{height:100vh;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)}
+.hero-img-overlay{position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600&q=80') center/cover no-repeat;opacity:.25}
+.hero-content{position:relative;text-align:center;color:var(--white);padding:0 1rem;max-width:800px}
+.hero-tag{display:inline-block;border:1px solid var(--gold);color:var(--gold);font-size:.75rem;letter-spacing:.25em;padding:.35rem 1.2rem;border-radius:30px;margin-bottom:1.5rem;text-transform:uppercase}
+.hero-content h1{font-size:clamp(2.5rem,6vw,5rem);line-height:1.1;margin-bottom:1.2rem;font-weight:500}
+.hero-content h1 span{color:var(--gold)}
+.hero-content p{font-size:1.1rem;color:rgba(255,255,255,.7);margin-bottom:2.5rem;line-height:1.7;font-weight:300}
+.hero-search{background:white;border-radius:8px;display:flex;overflow:hidden;max-width:680px;margin:0 auto 1.5rem;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.hero-search select,.hero-search input{flex:1;padding:1rem 1.2rem;border:none;outline:none;font-family:'DM Sans',sans-serif;font-size:.95rem;background:white}
+.hero-search button{background:var(--gold);color:var(--dark);border:none;padding:1rem 1.8rem;cursor:pointer;font-weight:600;font-size:.9rem;white-space:nowrap;transition:.2s}
+.hero-search button:hover{background:var(--gold-light)}
+.hero-stats{display:flex;gap:3rem;justify-content:center;margin-top:2rem}
+.stat{text-align:center}
+.stat-num{font-family:'Playfair Display',serif;font-size:2rem;color:var(--gold)}
+.stat-label{font-size:.78rem;color:rgba(255,255,255,.6);letter-spacing:.08em;text-transform:uppercase;margin-top:.2rem}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;color:rgba(255,255,255,.4);font-size:.75rem;letter-spacing:.1em}
+.scroll-hint::after{content:'';width:1px;height:40px;background:linear-gradient(to bottom,rgba(201,168,76,.6),transparent)}
+
+/* ── SECTIONS ── */
+section{padding:5rem 0}
+.container{max-width:1200px;margin:0 auto;padding:0 1.5rem}
+.section-header{text-align:center;margin-bottom:3rem}
+.section-tag{display:inline-block;background:rgba(201,168,76,.12);color:var(--gold);font-size:.75rem;letter-spacing:.2em;padding:.3rem 1rem;border-radius:30px;text-transform:uppercase;margin-bottom:.8rem}
+.section-header h2{font-size:clamp(1.8rem,4vw,2.8rem);color:var(--dark);font-weight:500}
+.section-header p{color:var(--muted);margin-top:.6rem;font-size:1rem;font-weight:300}
+
+/* ── FILTERS ── */
+.filters-bar{background:var(--white);border-radius:12px;padding:1.5rem;box-shadow:0 4px 24px rgba(0,0,0,.07);margin-bottom:2rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end}
+.filter-group{display:flex;flex-direction:column;gap:.4rem;flex:1;min-width:140px}
+.filter-group label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.filter-group select,.filter-group input{padding:.65rem 1rem;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.9rem;background:var(--cream);outline:none;transition:.2s}
+.filter-group select:focus,.filter-group input:focus{border-color:var(--gold)}
+.filter-btn-group{display:flex;gap:.5rem;flex-wrap:wrap}
+.filter-chip{padding:.5rem 1.1rem;border-radius:30px;border:1px solid var(--border);font-size:.85rem;cursor:pointer;background:transparent;transition:.2s;font-family:'DM Sans',sans-serif}
+.filter-chip.active{background:var(--dark);color:var(--white);border-color:var(--dark)}
+
+/* ── PROPERTY GRID ── */
+.prop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.8rem}
+.prop-card{background:var(--white);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);transition:transform .3s,box-shadow .3s;cursor:pointer}
+.prop-card:hover{transform:translateY(-6px);box-shadow:0 16px 48px rgba(0,0,0,.14)}
+.prop-img-wrap{position:relative;height:220px;overflow:hidden}
+.prop-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.prop-card:hover .prop-img-wrap img{transform:scale(1.05)}
+.prop-badge{position:absolute;top:.8rem;left:.8rem;padding:.3rem .8rem;border-radius:4px;font-size:.75rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.badge-sale{background:var(--dark);color:var(--gold)}
+.badge-rent{background:var(--gold);color:var(--dark)}
+.badge-new{background:var(--success);color:var(--white)}
+.prop-fav{position:absolute;top:.8rem;right:.8rem;width:34px;height:34px;background:rgba(255,255,255,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;border:none;transition:.2s}
+.prop-fav:hover,.prop-fav.active{background:var(--gold);color:var(--dark)}
+.prop-body{padding:1.2rem}
+.prop-price{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--dark);margin-bottom:.3rem}
+.prop-price span{font-size:.85rem;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:400}
+.prop-title{font-size:1rem;font-weight:500;margin-bottom:.3rem;color:var(--dark)}
+.prop-loc{font-size:.85rem;color:var(--muted);margin-bottom:1rem;display:flex;align-items:center;gap:.3rem}
+.prop-meta{display:flex;gap:1rem;border-top:1px solid var(--border);padding-top:.9rem;flex-wrap:wrap}
+.meta-item{display:flex;align-items:center;gap:.35rem;font-size:.82rem;color:var(--muted)}
+.prop-footer{display:flex;gap:.6rem;margin-top:1rem}
+.prop-footer .btn{flex:1;text-align:center;padding:.5rem;font-size:.82rem}
+
+/* ── MAP ── */
+#mapSection{background:var(--dark)}
+#mapSection .section-header h2{color:var(--white)}
+#mapSection .section-header p{color:rgba(255,255,255,.55)}
+#map{height:480px;border-radius:12px;overflow:hidden}
+
+/* ── AGENTS ── */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.5rem}
+.agent-card{background:var(--white);border-radius:12px;padding:1.8rem;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.07);transition:.3s}
+.agent-card:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(0,0,0,.12)}
+.agent-avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 1rem;border:3px solid var(--gold)}
+.agent-name{font-size:1.1rem;font-weight:600;margin-bottom:.2rem}
+.agent-role{font-size:.82rem;color:var(--gold);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.08em}
+.agent-stats{display:flex;justify-content:center;gap:1.5rem;margin:.8rem 0 1rem;font-size:.82rem;color:var(--muted)}
+.agent-stats strong{display:block;font-size:1.1rem;color:var(--dark);font-family:'Playfair Display',serif}
+.agent-contact{display:flex;gap:.5rem;justify-content:center}
+.agent-contact a{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:1rem;transition:.2s}
+.agent-contact a:hover{background:var(--gold);border-color:var(--gold)}
+
+/* ── ENQUIRY / MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;display:none;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.modal{background:var(--white);border-radius:14px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .35s ease}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{padding:1.5rem 1.5rem 0;display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-size:1.4rem}
+.modal-close{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);line-height:1}
+.modal-body{padding:1.5rem}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form-group{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1rem}
+.form-group label{font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.form-group input,.form-group textarea,.form-group select{padding:.7rem 1rem;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;transition:.2s;background:var(--cream)}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:var(--gold);background:white}
+.form-group textarea{resize:vertical;min-height:90px}
+.whatsapp-btn{display:flex;align-items:center;justify-content:center;gap:.6rem;background:#25d366;color:white;border:none;border-radius:6px;padding:.75rem 1.5rem;width:100%;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:500;cursor:pointer;text-decoration:none;transition:.2s;margin-top:.5rem}
+.whatsapp-btn:hover{background:#128c7e}
+
+/* ── AUTH MODAL ── */
+.auth-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.auth-tab{flex:1;padding:.8rem;background:none;border:none;font-family:'DM Sans',sans-serif;font-size:.9rem;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:.2s}
+.auth-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.role-select{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;margin-bottom:1.2rem}
+.role-btn{padding:.65rem;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.82rem;transition:.2s;text-align:center}
+.role-btn.active{border-color:var(--gold);background:rgba(201,168,76,.1);color:var(--dark);font-weight:500}
+
+/* ── ADMIN DASHBOARD ── */
+#adminPanel{display:none;position:fixed;inset:0;z-index:3000;background:var(--cream)}
+#adminPanel.open{display:flex}
+.admin-sidebar{width:var(--sidebar-w);background:var(--dark);color:white;display:flex;flex-direction:column;flex-shrink:0}
+.admin-logo{padding:1.5rem;font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold);border-bottom:1px solid rgba(255,255,255,.08)}
+.admin-nav{flex:1;padding:1rem 0}
+.admin-nav a{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.5rem;color:rgba(255,255,255,.7);text-decoration:none;font-size:.9rem;transition:.2s;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+.admin-nav a:hover,.admin-nav a.active{background:rgba(201,168,76,.15);color:var(--gold)}
+.admin-main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.admin-topbar{padding:1rem 1.5rem;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.admin-content{padding:1.5rem;flex:1}
+.admin-page{display:none}
+.admin-page.active{display:block}
+.admin-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:2rem}
+.admin-card{background:white;border-radius:10px;padding:1.3rem;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.admin-card .number{font-family:'Playfair Display',serif;font-size:2rem;color:var(--dark)}
+.admin-card .label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:.2rem}
+.admin-card .trend{font-size:.8rem;color:var(--success);margin-top:.5rem}
+.admin-table{background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.admin-table table{width:100%;border-collapse:collapse;font-size:.88rem}
+.admin-table th{padding:.9rem 1rem;background:var(--dark);color:var(--gold);text-align:left;font-weight:500;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase}
+.admin-table td{padding:.85rem 1rem;border-bottom:1px solid var(--border);color:var(--dark)}
+.admin-table tr:last-child td{border-bottom:none}
+.admin-table tr:hover td{background:var(--cream)}
+.status-badge{display:inline-block;padding:.25rem .7rem;border-radius:30px;font-size:.75rem;font-weight:600}
+.status-active{background:#d4f0de;color:#2d7a4f}
+.status-pending{background:#fff3cd;color:#856404}
+.status-sold{background:#f5d5d5;color:#c0392b}
+.table-actions{display:flex;gap:.4rem}
+.table-actions button{padding:.3rem .6rem;border-radius:4px;border:1px solid var(--border);background:none;cursor:pointer;font-size:.78rem;transition:.2s}
+.table-actions button:hover{background:var(--dark);color:white;border-color:var(--dark)}
+.chart-bar-wrap{display:flex;gap:1rem;align-items:flex-end;height:140px;padding:1rem;background:white;border-radius:10px;margin-top:1rem}
+.chart-bar{flex:1;background:linear-gradient(to top,var(--gold),var(--gold-light));border-radius:4px 4px 0 0;position:relative;transition:.6s}
+.chart-bar span{position:absolute;top:-1.4rem;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted);white-space:nowrap}
+.chart-labels{display:flex;gap:1rem;padding:0 1rem .8rem;background:white;border-radius:0 0 10px 10px}
+.chart-labels span{flex:1;text-align:center;font-size:.72rem;color:var(--muted)}
+
+/* ── PROPERTY DETAIL ── */
+#detailOverlay{position:fixed;inset:0;z-index:2500;background:var(--cream);overflow-y:auto;display:none}
+#detailOverlay.open{display:block}
+.detail-hero{height:380px;overflow:hidden;position:relative}
+.detail-hero img{width:100%;height:100%;object-fit:cover}
+.detail-back{position:absolute;top:1rem;left:1rem;background:white;border:none;border-radius:6px;padding:.5rem 1rem;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:.4rem;font-size:.9rem}
+.detail-thumbs{display:flex;gap:.5rem;padding:1rem 0;overflow-x:auto}
+.detail-thumbs img{height:70px;width:100px;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent;flex-shrink:0;transition:.2s}
+.detail-thumbs img:hover,.detail-thumbs img.active{border-color:var(--gold)}
+.detail-body{display:grid;grid-template-columns:1fr 360px;gap:2rem;max-width:1100px;margin:1.5rem auto;padding:0 1.5rem}
+.detail-info h1{font-size:1.8rem;font-weight:500;margin-bottom:.3rem}
+.detail-price{font-family:'Playfair Display',serif;font-size:2rem;color:var(--gold);margin:.5rem 0}
+.detail-meta-row{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;padding:1rem;background:white;border-radius:8px}
+.detail-meta-item{display:flex;align-items:center;gap:.4rem;font-size:.88rem;color:var(--muted)}
+.detail-desc{color:var(--muted);line-height:1.8;font-size:.95rem;margin-top:1rem}
+.detail-features{margin-top:1.5rem}
+.detail-features h3{margin-bottom:.8rem;font-size:1.1rem}
+.features-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.feature-item{display:flex;align-items:center;gap:.5rem;font-size:.87rem;color:var(--muted);padding:.4rem 0}
+.feature-item::before{content:'✓';color:var(--gold);font-weight:700}
+.detail-sidebar-card{background:white;border-radius:12px;padding:1.5rem;box-shadow:0 4px 16px rgba(0,0,0,.08);position:sticky;top:80px}
+.detail-agent-row{display:flex;align-items:center;gap:.8rem;margin-bottom:1.2rem;padding-bottom:1.2rem;border-bottom:1px solid var(--border)}
+.detail-agent-row img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+
+/* ── TESTIMONIALS ── */
+.testimonials-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.5rem}
+.test-card{background:var(--white);border-radius:12px;padding:1.8rem;box-shadow:0 4px 16px rgba(0,0,0,.07);border-left:4px solid var(--gold)}
+.test-stars{color:var(--gold);margin-bottom:.8rem;font-size:1.1rem}
+.test-text{color:var(--muted);font-size:.92rem;line-height:1.7;margin-bottom:1rem;font-style:italic}
+.test-author{display:flex;align-items:center;gap:.8rem}
+.test-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.test-name{font-weight:500;font-size:.9rem}
+.test-role{font-size:.78rem;color:var(--muted)}
+
+/* ── FOOTER ── */
+footer{background:var(--dark);color:rgba(255,255,255,.75);padding:4rem 0 2rem}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2rem;margin-bottom:3rem}
+.footer-brand .nav-logo{display:block;margin-bottom:1rem}
+.footer-brand p{font-size:.87rem;line-height:1.7;color:rgba(255,255,255,.5)}
+.footer-col h4{font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);margin-bottom:1rem}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+.footer-col ul li a{color:rgba(255,255,255,.55);text-decoration:none;font-size:.87rem;transition:.2s}
+.footer-col ul li a:hover{color:var(--gold)}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.08);padding-top:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.footer-bottom p{font-size:.8rem;color:rgba(255,255,255,.4)}
+.social-links{display:flex;gap:.8rem}
+.social-links a{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.5);text-decoration:none;font-size:.9rem;transition:.2s}
+.social-links a:hover{border-color:var(--gold);color:var(--gold)}
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--dark);color:white;padding:1rem 1.5rem;border-radius:8px;font-size:.9rem;z-index:9999;display:flex;align-items:center;gap:.7rem;box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(100px);opacity:0;transition:.4s;border-left:4px solid var(--gold)}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .detail-body{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr 1fr}
+  .hero-stats{gap:1.5rem}
+  .form-row{grid-template-columns:1fr}
+  .admin-sidebar{width:56px;overflow:hidden}
+  .admin-sidebar .admin-logo span,.admin-nav a span{display:none}
+  .admin-nav a{justify-content:center;padding:.8rem}
+}
+@media(max-width:600px){
+  .hero-search{flex-direction:column}
+  .hero-search select,.hero-search input,.hero-search button{width:100%}
+  .footer-grid{grid-template-columns:1fr}
+  .prop-grid{grid-template-columns:1fr}
+  .agents-grid{grid-template-columns:1fr 1fr}
+  .features-grid{grid-template-columns:1fr}
+  .detail-hero{height:240px}
+}
+</style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader"><div class="loader-logo">HAVEN</div></div>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo" onclick="showSection('home')">HAVEN</div>
+  <ul class="nav-links">
+    <li><a href="#listings" onclick="closeMenu()">Properties</a></li>
+    <li><a href="#mapSection" onclick="closeMenu()">Map Search</a></li>
+    <li><a href="#agents" onclick="closeMenu()">Agents</a></li>
+    <li><a href="#about" onclick="closeMenu()">About</a></li>
+    <li><a href="#contact" onclick="closeMenu()">Contact</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="btn btn-outline" onclick="openModal('authModal')">Sign In</button>
+    <button class="btn btn-gold" onclick="openModal('listModal')">List Property</button>
+    <button class="btn btn-dark" onclick="openAdmin()" title="Admin Dashboard">⚙</button>
+  </div>
+  <div class="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#listings" onclick="closeMenu()">Properties</a>
+  <a href="#mapSection" onclick="closeMenu()">Map Search</a>
+  <a href="#agents" onclick="closeMenu()">Agents</a>
+  <a href="#about" onclick="closeMenu()">About</a>
+  <a href="#contact" onclick="closeMenu()">Contact</a>
+  <button class="btn btn-gold" onclick="openModal('authModal');closeMenu()" style="margin-top:.5rem">Sign In / Register</button>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-img-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-tag">✦ Premium Properties</div>
+    <h1>Find Your <span>Dream</span><br>Home Today</h1>
+    <p>Discover exclusive properties across India's most sought-after locations. Luxury, comfort, and value — all in one place.</p>
+    <div class="hero-search">
+      <select id="heroType">
+        <option value="">All Types</option>
+        <option>Buy</option>
+        <option>Rent</option>
+        <option>Commercial</option>
+      </select>
+      <input type="text" id="heroSearch" placeholder="Search city, locality, project…" onkeydown="if(event.key==='Enter')doHeroSearch()">
+      <button onclick="doHeroSearch()">🔍 Search</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">2,400+</div><div class="stat-label">Properties</div></div>
+      <div class="stat"><div class="stat-num">850+</div><div class="stat-label">Happy Clients</div></div>
+      <div class="stat"><div class="stat-num">120+</div><div class="stat-label">Expert Agents</div></div>
+    </div>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</section>
+
+<!-- LISTINGS -->
+<section id="listings">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Properties</div>
+      <h2>Featured Listings</h2>
+      <p>Handpicked premium properties for every lifestyle and budget</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label>Property Type</label>
+        <select id="fType" onchange="filterProps()">
+          <option value="">All Types</option>
+          <option>Apartment</option>
+          <option>Villa</option>
+          <option>House</option>
+          <option>Plot</option>
+          <option>Commercial</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>City</label>
+        <select id="fCity" onchange="filterProps()">
+          <option value="">All Cities</option>
+          <option>Mumbai</option>
+          <option>Delhi</option>
+          <option>Bangalore</option>
+          <option>Chennai</option>
+          <option>Hyderabad</option>
+          <option>Pune</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Budget (₹)</label>
+        <select id="fBudget" onchange="filterProps()">
+          <option value="">Any Budget</option>
+          <option value="5000000">Under ₹50L</option>
+          <option value="10000000">Under ₹1 Cr</option>
+          <option value="30000000">Under ₹3 Cr</option>
+          <option value="100000000">Under ₹10 Cr</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>BHK</label>
+        <select id="fBhk" onchange="filterProps()">
+          <option value="">Any</option>
+          <option>1 BHK</option>
+          <option>2 BHK</option>
+          <option>3 BHK</option>
+          <option>4+ BHK</option>
+        </select>
+      </div>
+      <div class="filter-group" style="flex:0">
+        <label>&nbsp;</label>
+        <div class="filter-btn-group">
+          <button class="filter-chip active" onclick="setListing('all',this)">All</button>
+          <button class="filter-chip" onclick="setListing('sale',this)">For Sale</button>
+          <button class="filter-chip" onclick="setListing('rent',this)">For Rent</button>
+        </div>
+      </div>
+      <div class="filter-group" style="flex:0">
+        <label>&nbsp;</label>
+        <button class="btn btn-dark" onclick="resetFilters()">Reset</button>
+      </div>
+    </div>
+
+    <div class="prop-grid" id="propGrid"></div>
+    <div style="text-align:center;margin-top:2.5rem">
+      <button class="btn btn-outline" id="loadMoreBtn" onclick="loadMore()" style="padding:.8rem 2.5rem">Load More Properties</button>
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="mapSection">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag" style="background:rgba(201,168,76,.2)">Location</div>
+      <h2>Search by Map</h2>
+      <p style="color:rgba(255,255,255,.55)">Explore properties across India's major cities</p>
+    </div>
+    <div id="map"></div>
+  </div>
+</section>
+
+<!-- AGENTS -->
+<section id="agents" style="background:var(--white)">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Our Team</div>
+      <h2>Meet Our Agents</h2>
+      <p>Experienced professionals ready to guide you</p>
+    </div>
+    <div class="agents-grid" id="agentsGrid"></div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="about">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Testimonials</div>
+      <h2>What Our Clients Say</h2>
+      <p>Real stories from happy homeowners</p>
+    </div>
+    <div class="testimonials-grid" id="testimonialsGrid"></div>
+  </div>
+</section>
+
+<!-- CONTACT / ENQUIRY -->
+<section id="contact" style="background:var(--dark)">
+  <div class="container" style="max-width:680px">
+    <div class="section-header">
+      <div class="section-tag" style="background:rgba(201,168,76,.2)">Enquiry</div>
+      <h2 style="color:var(--white)">Get In Touch</h2>
+      <p style="color:rgba(255,255,255,.55)">Have a question? We'd love to hear from you</p>
+    </div>
+    <div style="background:var(--white);border-radius:14px;padding:2rem">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" id="cName" placeholder="Rahul Sharma">
+        </div>
+        <div class="form-group">
+          <label>Phone / WhatsApp</label>
+          <input type="tel" id="cPhone" placeholder="+91 98765 43210">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="cEmail" placeholder="rahul@example.com">
+      </div>
+      <div class="form-group">
+        <label>I'm looking for</label>
+        <select id="cLooking">
+          <option>Buying a property</option>
+          <option>Renting a property</option>
+          <option>Listing my property</option>
+          <option>Investment advice</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea id="cMsg" placeholder="Tell us about your requirements…"></textarea>
+      </div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap">
+        <button class="btn btn-gold" style="flex:1;padding:.85rem" onclick="submitContact()">Send Enquiry</button>
+        <a class="whatsapp-btn" style="flex:1" href="https://wa.me/919876543210?text=Hello!%20I'm%20interested%20in%20a%20property." target="_blank">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          Chat on WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="nav-logo">HAVEN</span>
+        <p>India's most trusted premium real estate platform. Connecting buyers, sellers, and agents since 2010.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Properties</h4>
+        <ul>
+          <li><a href="#listings">For Sale</a></li>
+          <li><a href="#listings">For Rent</a></li>
+          <li><a href="#listings">New Projects</a></li>
+          <li><a href="#listings">Commercial</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#about">About Us</a></li>
+          <li><a href="#agents">Our Agents</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a href="#">Careers</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Cities</h4>
+        <ul>
+          <li><a href="#">Mumbai</a></li>
+          <li><a href="#">Delhi NCR</a></li>
+          <li><a href="#">Bangalore</a></li>
+          <li><a href="#">Chennai</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 HAVEN Real Estate. All rights reserved.</p>
+      <div class="social-links">
+        <a href="#">f</a><a href="#">in</a><a href="#">tw</a><a href="#">yt</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ── MODALS ── -->
+
+<!-- Enquiry Modal -->
+<div class="overlay" id="enquiryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="enquiryTitle">Schedule a Visit</h3>
+      <button class="modal-close" onclick="closeModal('enquiryModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="eqName" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="eqPhone" placeholder="+91 98765 43210">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="eqEmail" placeholder="your@email.com">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Preferred Date</label>
+          <input type="date" id="eqDate">
+        </div>
+        <div class="form-group">
+          <label>Time Slot</label>
+          <select id="eqTime">
+            <option>Morning (9–12)</option>
+            <option>Afternoon (12–4)</option>
+            <option>Evening (4–7)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Message (optional)</label>
+        <textarea id="eqMsg" placeholder="Any specific requirements or questions…"></textarea>
+      </div>
+      <button class="btn btn-gold" style="width:100%;padding:.85rem" onclick="submitEnquiry()">Submit Enquiry</button>
+      <a class="whatsapp-btn" id="eqWhatsapp" href="#" target="_blank">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+        WhatsApp Agent
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Modal -->
+<div class="overlay" id="authModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Welcome to HAVEN</h3>
+      <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchTab('register')">Register</button>
+      </div>
+      <div id="loginForm">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" placeholder="••••••••">
+        </div>
+        <button class="btn btn-gold" style="width:100%;padding:.85rem;margin-bottom:1rem" onclick="fakeLogin()">Sign In</button>
+        <p style="text-align:center;font-size:.85rem;color:var(--muted)">Or sign in as &nbsp; <strong style="cursor:pointer;color:var(--gold)" onclick="openAdmin();closeModal('authModal')">Admin →</strong></p>
+      </div>
+      <div id="registerForm" style="display:none">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Select your role:</p>
+        <div class="role-select">
+          <button class="role-btn active" onclick="setRole(this,'buyer')">🏠 Buyer</button>
+          <button class="role-btn" onclick="setRole(this,'seller')">💼 Seller</button>
+          <button class="role-btn" onclick="setRole(this,'agent')">🤝 Agent</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" placeholder="Rahul">
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" placeholder="Sharma">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" placeholder="Min. 8 characters">
+        </div>
+        <button class="btn btn-gold" style="width:100%;padding:.85rem" onclick="fakeRegister()">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- List Property Modal -->
+<div class="overlay" id="listModal">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <h3>List Your Property</h3>
+      <button class="modal-close" onclick="closeModal('listModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Listing Type</label>
+          <select>
+            <option>For Sale</option>
+            <option>For Rent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Property Type</label>
+          <select>
+            <option>Apartment</option>
+            <option>Villa</option>
+            <option>House</option>
+            <option>Plot</option>
+            <option>Commercial</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Property Title</label>
+        <input type="text" placeholder="e.g. Luxury 3BHK with Sea View">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>City</label>
+          <select>
+            <option>Mumbai</option><option>Delhi</option><option>Bangalore</option>
+            <option>Chennai</option><option>Hyderabad</option><option>Pune</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Locality</label>
+          <input type="text" placeholder="Bandra West">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Price (₹)</label>
+          <input type="number" placeholder="e.g. 5000000">
+        </div>
+        <div class="form-group">
+          <label>Area (sq.ft)</label>
+          <input type="number" placeholder="e.g. 1200">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bedrooms</label>
+          <select>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Bathrooms</label>
+          <select>
+            <option>1</option><option>2</option><option>3</option><option>4+</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea placeholder="Describe your property in detail…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Contact Phone</label>
+        <input type="tel" placeholder="+91 98765 43210">
+      </div>
+      <button class="btn btn-gold" style="width:100%;padding:.85rem" onclick="submitListing()">Submit Listing</button>
+    </div>
+  </div>
+</div>
+
+<!-- Property Detail Overlay -->
+<div id="detailOverlay">
+  <div class="detail-hero">
+    <img id="detailMainImg" src="" alt="">
+    <button class="detail-back" onclick="closeDetail()">← Back to Listings</button>
+  </div>
+  <div class="container" style="max-width:1100px">
+    <div class="detail-thumbs" id="detailThumbs"></div>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<!-- Admin Dashboard -->
+<div id="adminPanel">
+  <div class="admin-sidebar">
+    <div class="admin-logo"><span>HAVEN Admin</span></div>
+    <nav class="admin-nav">
+      <a class="active" onclick="adminPage('dashboard',this)" title="Dashboard">📊 <span>Dashboard</span></a>
+      <a onclick="adminPage('listings',this)" title="Listings">🏠 <span>Listings</span></a>
+      <a onclick="adminPage('users',this)" title="Users">👥 <span>Users</span></a>
+      <a onclick="adminPage('enquiries',this)" title="Enquiries">📩 <span>Enquiries</span></a>
+      <a onclick="adminPage('agents',this)" title="Agents">🤝 <span>Agents</span></a>
+    </nav>
+    <div style="padding:1rem 1.5rem;border-top:1px solid rgba(255,255,255,.08)">
+      <a style="color:rgba(255,255,255,.5);font-size:.85rem;cursor:pointer;text-decoration:none;display:flex;gap:.5rem;align-items:center" onclick="closeAdmin()">✕ <span>Close</span></a>
+    </div>
+  </div>
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem" id="adminTitle">Dashboard</h3>
+      <div style="display:flex;gap:.7rem;align-items:center">
+        <span style="font-size:.85rem;color:var(--muted)">Admin User</span>
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;color:var(--dark);font-weight:700">A</div>
+      </div>
+    </div>
+    <div class="admin-content">
+
+      <!-- Dashboard -->
+      <div class="admin-page active" id="page-dashboard">
+        <div class="admin-cards">
+          <div class="admin-card"><div class="number">2,418</div><div class="label">Total Listings</div><div class="trend">↑ 12% this month</div></div>
+          <div class="admin-card"><div class="number">1,284</div><div class="label">Registered Users</div><div class="trend">↑ 8% this month</div></div>
+          <div class="admin-card"><div class="number">346</div><div class="label">New Enquiries</div><div class="trend">↑ 23% this month</div></div>
+          <div class="admin-card"><div class="number">₹4.2Cr</div><div class="label">Revenue (MTD)</div><div class="trend">↑ 5% vs last month</div></div>
+        </div>
+        <h4 style="margin-bottom:.8rem;font-size:1rem">Monthly Enquiries</h4>
+        <div class="chart-bar-wrap" id="adminChart"></div>
+        <div class="chart-labels" id="adminChartLabels"></div>
+        <h4 style="margin:1.5rem 0 .8rem;font-size:1rem">Recent Enquiries</h4>
+        <div class="admin-table">
+          <table>
+            <tr><th>Name</th><th>Property</th><th>Date</th><th>Status</th><th>Action</th></tr>
+            <tr><td>Priya Mehta</td><td>Sea View Villa, Mumbai</td><td>15 Apr 2025</td><td><span class="status-badge status-pending">Pending</span></td><td><div class="table-actions"><button>Reply</button><button>View</button></div></td></tr>
+            <tr><td>Arjun Singh</td><td>3BHK Apt, Bangalore</td><td>14 Apr 2025</td><td><span class="status-badge status-active">Responded</span></td><td><div class="table-actions"><button>Reply</button><button>View</button></div></td></tr>
+            <tr><td>Sunita Rao</td><td>Office Space, Hyderabad</td><td>13 Apr 2025</td><td><span class="status-badge status-sold">Closed</span></td><td><div class="table-actions"><button>View</button></div></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Listings -->
+      <div class="admin-page" id="page-listings">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h4>All Listings</h4>
+          <button class="btn btn-gold" onclick="openModal('listModal')">+ Add Listing</button>
+        </div>
+        <div class="admin-table">
+          <table id="adminListingsTable">
+            <tr><th>ID</th><th>Property</th><th>Type</th><th>Price</th><th>City</th><th>Status</th><th>Action</th></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Users -->
+      <div class="admin-page" id="page-users">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h4>Registered Users</h4>
+          <input type="text" placeholder="Search users…" style="padding:.5rem 1rem;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;outline:none">
+        </div>
+        <div class="admin-table">
+          <table>
+            <tr><th>Name</th><th>Role</th><th>Email</th><th>Joined</th><th>Status</th><th>Action</th></tr>
+            <tr><td>Rahul Sharma</td><td>Buyer</td><td>rahul@example.com</td><td>Jan 2025</td><td><span class="status-badge status-active">Active</span></td><td><div class="table-actions"><button>Edit</button><button>Block</button></div></td></tr>
+            <tr><td>Priya Mehta</td><td>Seller</td><td>priya@example.com</td><td>Feb 2025</td><td><span class="status-badge status-active">Active</span></td><td><div class="table-actions"><button>Edit</button><button>Block</button></div></td></tr>
+            <tr><td>Ravi Kumar</td><td>Agent</td><td>ravi@example.com</td><td>Mar 2025</td><td><span class="status-badge status-pending">Pending</span></td><td><div class="table-actions"><button>Approve</button><button>Reject</button></div></td></tr>
+            <tr><td>Anjali Singh</td><td>Buyer</td><td>anjali@example.com</td><td>Apr 2025</td><td><span class="status-badge status-active">Active</span></td><td><div class="table-actions"><button>Edit</button><button>Block</button></div></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Enquiries -->
+      <div class="admin-page" id="page-enquiries">
+        <h4 style="margin-bottom:1rem">All Enquiries</h4>
+        <div class="admin-table">
+          <table>
+            <tr><th>From</th><th>Phone</th><th>Property Interest</th><th>Date</th><th>Status</th><th>Action</th></tr>
+            <tr><td>Priya Mehta</td><td>+91 98765 00001</td><td>Sea View Villa, Mumbai</td><td>15 Apr 2025</td><td><span class="status-badge status-pending">New</span></td><td><div class="table-actions"><button>WhatsApp</button><button>Call</button></div></td></tr>
+            <tr><td>Arjun Singh</td><td>+91 98765 00002</td><td>3BHK Apt, Bangalore</td><td>14 Apr 2025</td><td><span class="status-badge status-active">Replied</span></td><td><div class="table-actions"><button>WhatsApp</button></div></td></tr>
+            <tr><td>Meera Nair</td><td>+91 98765 00003</td><td>Villa, Chennai</td><td>13 Apr 2025</td><td><span class="status-badge status-sold">Closed</span></td><td><div class="table-actions"><button>View</button></div></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Agents -->
+      <div class="admin-page" id="page-agents">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h4>Manage Agents</h4>
+          <button class="btn btn-gold">+ Add Agent</button>
+        </div>
+        <div class="admin-table">
+          <table>
+            <tr><th>Name</th><th>City</th><th>Listings</th><th>Deals Closed</th><th>Rating</th><th>Status</th><th>Action</th></tr>
+            <tr><td>Rajesh Kapoor</td><td>Mumbai</td><td>42</td><td>28</td><td>⭐ 4.8</td><td><span class="status-badge status-active">Active</span></td><td><div class="table-actions"><button>Edit</button><button>Remove</button></div></td></tr>
+            <tr><td>Kavita Nair</td><td>Bangalore</td><td>31</td><td>19</td><td>⭐ 4.6</td><td><span class="status-badge status-active">Active</span></td><td><div class="table-actions"><button>Edit</button><button>Remove</button></div></td></tr>
+            <tr><td>Mohan Das</td><td>Chennai</td><td>18</td><td>11</td><td>⭐ 4.3</td><td><span class="status-badge status-pending">Review</span></td><td><div class="table-actions"><button>Approve</button></div></td></tr>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✅ Action successful</div>
+
+<script>
+// ── DATA ──
+const PROPS = [
+  {id:1,title:'Luxury Sea-View Villa',loc:'Bandra West, Mumbai',city:'Mumbai',price:45000000,type:'Villa',listing:'sale',bhk:'4+ BHK',beds:4,baths:4,area:3200,parking:2,badge:'sale',img:'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=700&q=80',imgs:['https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=700&q=80','https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=700&q=80','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=700&q=80'],desc:'Stunning 4BHK villa with panoramic sea views. Finished with Italian marble, modular kitchen, smart home system, and private pool.',features:['Private Pool','Smart Home','Italian Marble','Home Theater','Gym','Terrace Garden','24×7 Security','Covered Parking'],lat:19.054,lng:72.826,agent:'Rajesh Kapoor',agentPhone:'9876500001'},
+  {id:2,title:'Modern 3BHK Apartment',loc:'Koramangala, Bangalore',city:'Bangalore',price:8500000,type:'Apartment',listing:'sale',bhk:'3 BHK',beds:3,baths:2,area:1450,parking:1,badge:'new',img:'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=700&q=80',imgs:['https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=700&q=80','https://images.unsplash.com/photo-1560448075-bb485b067938?w=700&q=80','https://images.unsplash.com/photo-1484154218962-a197022b5858?w=700&q=80'],desc:'Contemporary 3BHK in the heart of Koramangala. Walking distance to top tech parks and restaurants. Ready to move in.',features:['Club House','Swimming Pool','Gym','Children Play Area','Power Backup','Rain Water Harvesting','CCTV','Visitor Parking'],lat:12.936,lng:77.624,agent:'Kavita Nair',agentPhone:'9876500002'},
+  {id:3,title:'Premium 2BHK for Rent',loc:'Adyar, Chennai',city:'Chennai',price:35000,type:'Apartment',listing:'rent',bhk:'2 BHK',beds:2,baths:2,area:1100,parking:1,badge:'rent',img:'https://images.unsplash.com/photo-1502672023488-70e25813eb80?w=700&q=80',imgs:['https://images.unsplash.com/photo-1502672023488-70e25813eb80?w=700&q=80','https://images.unsplash.com/photo-1560185127-6ed189bf02f4?w=700&q=80','https://images.unsplash.com/photo-1513694203232-719a280e022f?w=700&q=80'],desc:'Well-maintained 2BHK apartment in quiet Adyar neighbourhood. Near schools, hospitals and metro station.',features:['Modular Kitchen','Power Backup','Lift','Covered Parking','Garden','24×7 Water Supply'],lat:13.001,lng:80.256,agent:'Mohan Das',agentPhone:'9876500003'},
+  {id:4,title:'Golf-View Independent Villa',loc:'DLF Phase 5, Gurgaon',city:'Delhi',price:95000000,type:'Villa',listing:'sale',bhk:'4+ BHK',beds:5,baths:5,area:6000,parking:3,badge:'sale',img:'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=700&q=80',imgs:['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=700&q=80','https://images.unsplash.com/photo-1565182999561-18d7dc61c393?w=700&q=80','https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&q=80'],desc:'Ultra-luxury 5BHK independent villa with golf course views. Imported fittings, private cinema, wine cellar, and landscaped garden.',features:['Golf View','Private Cinema','Wine Cellar','Smart Home','Infinity Pool','Servant Quarters','Basement Parking','Elevator'],lat:28.458,lng:77.102,agent:'Rajesh Kapoor',agentPhone:'9876500001'},
+  {id:5,title:'Studio Apartment – IT Corridor',loc:'Hitec City, Hyderabad',city:'Hyderabad',price:18000,type:'Apartment',listing:'rent',bhk:'1 BHK',beds:1,baths:1,area:560,parking:0,badge:'rent',img:'https://images.unsplash.com/photo-1560448204-603b3fc33ddc?w=700&q=80',imgs:['https://images.unsplash.com/photo-1560448204-603b3fc33ddc?w=700&q=80','https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=700&q=80'],desc:'Compact, fully furnished studio perfect for working professionals. 5-minute walk to Hitec City metro and major tech campuses.',features:['Fully Furnished','High-Speed Internet','Gym','Laundry','CCTV','Visitor Parking'],lat:17.446,lng:78.381,agent:'Kavita Nair',agentPhone:'9876500002'},
+  {id:6,title:'3BHK Penthouse',loc:'Kalyani Nagar, Pune',city:'Pune',price:18500000,type:'Apartment',listing:'sale',bhk:'3 BHK',beds:3,baths:3,area:2100,parking:2,badge:'new',img:'https://images.unsplash.com/photo-1567767292278-a4f21aa2d36e?w=700&q=80',imgs:['https://images.unsplash.com/photo-1567767292278-a4f21aa2d36e?w=700&q=80','https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=700&q=80','https://images.unsplash.com/photo-1484154218962-a197022b5858?w=700&q=80'],desc:'Top-floor penthouse with 360° city views, private terrace, and premium finishes. Brand new project — ready to move in 2025.',features:['Private Terrace','Sky Lounge','Swimming Pool','Gym','Smart Home','Concierge','Covered Parking'],lat:18.545,lng:73.901,agent:'Mohan Das',agentPhone:'9876500003'},
+  {id:7,title:'Commercial Office Space',loc:'BKC, Mumbai',city:'Mumbai',price:350000,type:'Commercial',listing:'rent',bhk:'',beds:0,baths:2,area:2400,parking:4,badge:'rent',img:'https://images.unsplash.com/photo-1497366216548-37526070297c?w=700&q=80',imgs:['https://images.unsplash.com/photo-1497366216548-37526070297c?w=700&q=80','https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=700&q=80'],desc:'Grade-A office space in Bandra Kurla Complex. Open floor plan, conference rooms, pantry, and ample parking. Ideal for MNCs.',features:['Fully Air-Conditioned','Conference Rooms','Pantry','High-Speed Internet','24×7 Security','Power Backup','Visitor Parking'],lat:19.065,lng:72.868,agent:'Rajesh Kapoor',agentPhone:'9876500001'},
+  {id:8,title:'Riverside 4BHK Villa',loc:'Whitefield, Bangalore',city:'Bangalore',price:32000000,type:'Villa',listing:'sale',bhk:'4+ BHK',beds:4,baths:4,area:4200,parking:2,badge:'sale',img:'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=700&q=80',imgs:['https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=700&q=80','https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=700&q=80','https://images.unsplash.com/photo-1571055107559-3e67626fa8be?w=700&q=80'],desc:'Serene villa on the banks of a private lake. Open kitchens, wooden ceilings, and lush landscaped grounds. True luxury living.',features:['Lake View','Landscaped Garden','Open Kitchen','Wooden Ceiling','Private Jetty','Guest Suite','Smart Home','3-Car Garage'],lat:12.970,lng:77.750,agent:'Kavita Nair',agentPhone:'9876500002'}
+];
+
+const AGENTS = [
+  {name:'Rajesh Kapoor',role:'Senior Broker',city:'Mumbai',listings:42,deals:28,rating:'4.8',img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80',phone:'9876500001'},
+  {name:'Kavita Nair',role:'Property Consultant',city:'Bangalore',listings:31,deals:19,rating:'4.6',img:'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80',phone:'9876500002'},
+  {name:'Mohan Das',role:'Residential Expert',city:'Chennai',listings:18,deals:11,rating:'4.3',img:'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&q=80',phone:'9876500003'},
+  {name:'Sunita Reddy',role:'Luxury Specialist',city:'Hyderabad',listings:25,deals:15,rating:'4.7',img:'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&q=80',phone:'9876500004'}
+];
+
+const TESTIMONIALS = [
+  {text:'HAVEN made buying our dream home effortless. The agents were knowledgeable and the process was transparent from start to finish.',author:'Ananya Krishnan',role:'Home Buyer, Bangalore',stars:5,img:'https://images.unsplash.com/photo-1554151228-14d9def656e4?w=100&q=80'},
+  {text:'Listed my property and received genuine leads within a week. The admin dashboard is top-notch for tracking enquiries.',author:'Vikram Malhotra',role:'Property Seller, Mumbai',stars:5,img:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80'},
+  {text:'Found the perfect office space for our startup. Kavita was incredibly professional. Highly recommend HAVEN for commercial real estate.',author:'Riya Gupta',role:'Entrepreneur, Pune',stars:5,img:'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=100&q=80'}
+];
+
+let currentFilter = {type:'',city:'',budget:'',bhk:'',listing:'all'};
+let displayCount = 6;
+let currentProp = null;
+
+// ── RENDER PROPERTIES ──
+function renderProps(){
+  const grid = document.getElementById('propGrid');
+  let filtered = PROPS.filter(p=>{
+    if(currentFilter.type && p.type !== currentFilter.type) return false;
+    if(currentFilter.city && p.city !== currentFilter.city) return false;
+    if(currentFilter.budget && p.price > parseInt(currentFilter.budget)) return false;
+    if(currentFilter.bhk && p.bhk && p.bhk !== currentFilter.bhk) return false;
+    if(currentFilter.listing !== 'all' && p.listing !== currentFilter.listing) return false;
+    return true;
+  });
+  const show = filtered.slice(0,displayCount);
+  document.getElementById('loadMoreBtn').style.display = filtered.length > displayCount ? 'inline-block':'none';
+  grid.innerHTML = show.map(p => `
+    <div class="prop-card" onclick="openDetail(${p.id})">
+      <div class="prop-img-wrap">
+        <img src="${p.img}" alt="${p.title}" loading="lazy">
+        <span class="prop-badge badge-${p.badge}">${p.badge==='sale'?'For Sale':p.badge==='rent'?'For Rent':'New'}</span>
+        <button class="prop-fav" onclick="event.stopPropagation();toggleFav(this)" title="Favourite">♡</button>
+      </div>
+      <div class="prop-body">
+        <div class="prop-price">${formatPrice(p.price,p.listing)} <span>${p.listing==='rent'?'/month':''}</span></div>
+        <div class="prop-title">${p.title}</div>
+        <div class="prop-loc">📍 ${p.loc}</div>
+        <div class="prop-meta">
+          ${p.beds?`<span class="meta-item">🛏 ${p.beds} Beds</span>`:''}
+          ${p.baths?`<span class="meta-item">🚿 ${p.baths} Baths</span>`:''}
+          <span class="meta-item">📐 ${p.area} sq.ft</span>
+          ${p.parking?`<span class="meta-item">🚗 ${p.parking} Park</span>`:''}
+        </div>
+        <div class="prop-footer">
+          <button class="btn btn-outline" onclick="event.stopPropagation();openEnquiry(${p.id})">Enquire</button>
+          <button class="btn btn-gold" onclick="event.stopPropagation();openDetail(${p.id})">View Details</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function formatPrice(p,listing){
+  if(listing==='rent') return '₹'+p.toLocaleString('en-IN');
+  if(p>=10000000) return '₹'+(p/10000000).toFixed(2)+' Cr';
+  if(p>=100000) return '₹'+(p/100000).toFixed(1)+' L';
+  return '₹'+p.toLocaleString('en-IN');
+}
+
+function filterProps(){
+  currentFilter.type = document.getElementById('fType').value;
+  currentFilter.city = document.getElementById('fCity').value;
+  currentFilter.budget = document.getElementById('fBudget').value;
+  currentFilter.bhk = document.getElementById('fBhk').value;
+  displayCount = 6;
+  renderProps();
+}
+
+function setListing(val,btn){
+  currentFilter.listing = val;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  renderProps();
+}
+
+function loadMore(){ displayCount += 3; renderProps(); }
+
+function resetFilters(){
+  ['fType','fCity','fBudget','fBhk'].forEach(id=>document.getElementById(id).value='');
+  currentFilter = {type:'',city:'',budget:'',bhk:'',listing:'all'};
+  document.querySelectorAll('.filter-chip').forEach((c,i)=>c.classList.toggle('active',i===0));
+  displayCount = 6; renderProps();
+}
+
+function toggleFav(btn){ btn.classList.toggle('active'); btn.textContent = btn.classList.contains('active')?'♥':'♡'; }
+
+// ── DETAIL ──
+function openDetail(id){
+  const p = PROPS.find(x=>x.id===id);
+  currentProp = p;
+  const ov = document.getElementById('detailOverlay');
+  document.getElementById('detailMainImg').src = p.img;
+  document.getElementById('detailThumbs').innerHTML = p.imgs.map((im,i)=>`<img src="${im}" class="${i===0?'active':''}" onclick="switchDetailImg(this,'${im}')">`).join('');
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-info">
+      <h1>${p.title}</h1>
+      <div style="font-size:.9rem;color:var(--muted);margin:.3rem 0">📍 ${p.loc}</div>
+      <div class="detail-price">${formatPrice(p.price,p.listing)}<span style="font-size:1rem;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:400">${p.listing==='rent'?' /month':''}</span></div>
+      <div class="detail-meta-row">
+        ${p.beds?`<div class="detail-meta-item">🛏 <strong>${p.beds}</strong> Bedrooms</div>`:''}
+        ${p.baths?`<div class="detail-meta-item">🚿 <strong>${p.baths}</strong> Bathrooms</div>`:''}
+        <div class="detail-meta-item">📐 <strong>${p.area}</strong> sq.ft</div>
+        ${p.parking?`<div class="detail-meta-item">🚗 <strong>${p.parking}</strong> Parking</div>`:''}
+        <div class="detail-meta-item">🏷 <strong>${p.type}</strong></div>
+      </div>
+      <p class="detail-desc">${p.desc}</p>
+      <div class="detail-features">
+        <h3>Features & Amenities</h3>
+        <div class="features-grid">${p.features.map(f=>`<div class="feature-item">${f}</div>`).join('')}</div>
+      </div>
+    </div>
+    <div>
+      <div class="detail-sidebar-card">
+        <div class="detail-agent-row">
+          <img src="${AGENTS.find(a=>a.name===p.agent)?.img||'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80'}" alt="${p.agent}">
+          <div>
+            <div style="font-weight:600">${p.agent}</div>
+            <div style="font-size:.82rem;color:var(--muted)">Listed by Agent</div>
+          </div>
+        </div>
+        <button class="btn btn-gold" style="width:100%;padding:.85rem;margin-bottom:.7rem" onclick="openEnquiry(${p.id})">📅 Schedule Visit</button>
+        <a class="whatsapp-btn" href="https://wa.me/91${p.agentPhone}?text=Hi!%20I'm%20interested%20in%20${encodeURIComponent(p.title)}" target="_blank">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          WhatsApp Agent
+        </a>
+        <div style="margin-top:1rem;padding:1rem;background:var(--cream);border-radius:8px;font-size:.85rem;color:var(--muted)">
+          <strong style="display:block;margin-bottom:.4rem;color:var(--dark)">📍 Location</strong>
+          ${p.loc}
+        </div>
+      </div>
+    </div>`;
+  ov.classList.add('open');
+  window.scrollTo(0,0);
+}
+
+function closeDetail(){ document.getElementById('detailOverlay').classList.remove('open'); }
+
+function switchDetailImg(el,src){
+  document.getElementById('detailMainImg').src=src;
+  document.querySelectorAll('.detail-thumbs img').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── AGENTS ──
+function renderAgents(){
+  document.getElementById('agentsGrid').innerHTML = AGENTS.map(a=>`
+    <div class="agent-card">
+      <img class="agent-avatar" src="${a.img}" alt="${a.name}">
+      <div class="agent-name">${a.name}</div>
+      <div class="agent-role">${a.role}</div>
+      <div style="font-size:.82rem;color:var(--muted)">📍 ${a.city}</div>
+      <div class="agent-stats">
+        <div><strong>${a.listings}</strong>Listings</div>
+        <div><strong>${a.deals}</strong>Deals</div>
+        <div><strong>⭐${a.rating}</strong>Rating</div>
+      </div>
+      <div class="agent-contact">
+        <a href="tel:+91${a.phone}" title="Call">📞</a>
+        <a href="https://wa.me/91${a.phone}" target="_blank" title="WhatsApp">💬</a>
+        <a href="#" title="Email">✉️</a>
+      </div>
+    </div>`).join('');
+}
+
+function renderTestimonials(){
+  document.getElementById('testimonialsGrid').innerHTML = TESTIMONIALS.map(t=>`
+    <div class="test-card">
+      <div class="test-stars">${'★'.repeat(t.stars)}</div>
+      <p class="test-text">"${t.text}"</p>
+      <div class="test-author">
+        <img class="test-avatar" src="${t.img}" alt="${t.author}">
+        <div>
+          <div class="test-name">${t.author}</div>
+          <div class="test-role">${t.role}</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── MAP ──
+function initMap(){
+  const map = L.map('map').setView([20.5937,78.9629],5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+  PROPS.forEach(p=>{
+    const marker = L.marker([p.lat,p.lng]).addTo(map);
+    marker.bindPopup(`<div style="font-family:'DM Sans',sans-serif;min-width:200px">
+      <img src="${p.img}" style="width:100%;height:110px;object-fit:cover;border-radius:6px;margin-bottom:.5rem">
+      <strong style="font-size:.95rem">${p.title}</strong><br>
+      <span style="font-size:.82rem;color:#666">${p.loc}</span><br>
+      <strong style="color:#c9a84c">${formatPrice(p.price,p.listing)}${p.listing==='rent'?' /mo':''}</strong><br>
+      <button onclick="document.getElementById('detailOverlay').classList.add('open');openDetail(${p.id})" style="margin-top:.5rem;background:#c9a84c;border:none;padding:.35rem .9rem;border-radius:4px;cursor:pointer;font-size:.8rem">View Details</button>
+    </div>`,{maxWidth:240});
+  });
+}
+
+// ── MODALS ──
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open')}));
+
+function openEnquiry(id){
+  const p = PROPS.find(x=>x.id===id);
+  document.getElementById('enquiryTitle').textContent = 'Enquire: '+p.title;
+  document.getElementById('eqWhatsapp').href = `https://wa.me/91${p.agentPhone}?text=Hi!%20I'm%20interested%20in%20${encodeURIComponent(p.title)}`;
+  openModal('enquiryModal');
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',i===(tab==='login'?0:1)));
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('registerForm').style.display = tab==='register'?'block':'none';
+}
+
+function setRole(btn,role){
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function doHeroSearch(){
+  const q = document.getElementById('heroSearch').value;
+  const t = document.getElementById('heroType').value;
+  if(t) currentFilter.listing = t==='Buy'?'sale':t==='Rent'?'rent':'all';
+  document.getElementById('listings').scrollIntoView({behavior:'smooth'});
+  showToast('🔍 Showing results for: '+( q||'All Properties'));
+}
+
+// ── ADMIN ──
+function openAdmin(){
+  document.getElementById('adminPanel').classList.add('open');
+  buildAdminListings();
+  buildAdminChart();
+}
+function closeAdmin(){ document.getElementById('adminPanel').classList.remove('open'); }
+function adminPage(page,el){
+  document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.admin-nav a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('adminTitle').textContent = page.charAt(0).toUpperCase()+page.slice(1);
+}
+function buildAdminListings(){
+  const tbody = document.getElementById('adminListingsTable');
+  const rows = PROPS.map(p=>`<tr>
+    <td>#${p.id}</td><td>${p.title}</td><td>${p.type}</td>
+    <td>${formatPrice(p.price,p.listing)}</td><td>${p.city}</td>
+    <td><span class="status-badge ${p.listing==='rent'?'status-pending':'status-active'}">${p.listing==='sale'?'Active':'Listed'}</span></td>
+    <td><div class="table-actions"><button onclick="openDetail(${p.id})">View</button><button>Edit</button><button>Delete</button></div></td>
+  </tr>`).join('');
+  tbody.innerHTML = `<tr><th>ID</th><th>Property</th><th>Type</th><th>Price</th><th>City</th><th>Status</th><th>Action</th></tr>`+rows;
+}
+function buildAdminChart(){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul'];
+  const vals=[45,62,38,80,55,72,90];
+  const max=Math.max(...vals);
+  document.getElementById('adminChart').innerHTML = vals.map((v,i)=>`<div class="chart-bar" style="height:${(v/max)*100}%"><span>${v}</span></div>`).join('');
+  document.getElementById('adminChartLabels').innerHTML = months.map(m=>`<span>${m}</span>`).join('');
+}
+
+// ── TOAST ──
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ── FORMS ──
+function submitEnquiry(){ closeModal('enquiryModal'); showToast('✅ Enquiry sent! Agent will contact you soon.'); }
+function submitContact(){ showToast('✅ Message sent! We\'ll reach out within 24 hours.'); }
+function submitListing(){ closeModal('listModal'); showToast('✅ Property listed! Pending admin approval.'); }
+function fakeLogin(){ closeModal('authModal'); showToast('✅ Signed in successfully! Welcome back.'); }
+function fakeRegister(){ closeModal('authModal'); showToast('✅ Account created! Welcome to HAVEN.'); }
+
+// ── NAV ──
+function toggleMenu(){ document.getElementById('mobileMenu').classList.toggle('open'); }
+function closeMenu(){ document.getElementById('mobileMenu').classList.remove('open'); }
+
+// ── INIT ──
+window.addEventListener('load',()=>{
+  setTimeout(()=>document.getElementById('loader').classList.add('hide'),1200);
+  renderProps();
+  renderAgents();
+  renderTestimonials();
+  initMap();
+});
+</script>
+</body>
+</html>
